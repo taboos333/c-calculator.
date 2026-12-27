@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>آلة حاسبة بلغة C</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      color: #f8fafc;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 360px;
+      background: #1e293b;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .header h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .header p {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .display {
+      background: #0f172a;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      text-align: left;
+      direction: ltr;
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .expression {
+      font-size: 0.95rem;
+      color: #94a3b8;
+      min-height: 22px;
+      word-break: break-all;
+    }
+
+    .result {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #f8fafc;
+      word-break: break-all;
+    }
+
+    .result.error {
+      font-size: 1.05rem;
+      color: #f87171;
+      direction: rtl;
+      text-align: right;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      direction: ltr;
+    }
+
+    button {
+      height: 58px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1.25rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease;
+      color: #f8fafc;
+      background: #334155;
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    button:hover {
+      background: #475569;
+    }
+
+    .btn-op {
+      background: #0284c7;
+      color: #ffffff;
+    }
+
+    .btn-op:hover {
+      background: #0369a1;
+    }
+
+    .btn-clear {
+      background: #ef4444;
+      color: #ffffff;
+    }
+
+    .btn-clear:hover {
+      background: #dc2626;
+    }
+
+    .btn-eq {
+      background: #10b981;
+      color: #ffffff;
+      grid-column: span 2;
+    }
+
+    .btn-eq:hover {
+      background: #059669;
+    }
+
+    .btn-zero {
+      grid-column: span 2;
+    }
+
+    .trace-toggle {
+      margin-top: 16px;
+      width: 100%;
+      height: auto;
+      padding: 10px 12px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .trace-box {
+      display: none;
+      margin-top: 8px;
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 12px;
+      direction: ltr;
+      text-align: left;
+      font-family: 'Courier New', monospace;
+      font-size: 0.78rem;
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .trace-box.open {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="header">
+      <h1>آلة حاسبة بسيطة (C)</h1>
+      <p>تحاكي منطق الكود الخاص بك تماماً</p>
+    </div>
+
+    <div class="display">
+      <div class="expression" id="expression"></div>
+      <div class="result" id="result">0</div>
+    </div>
+
+    <div class="keypad">
+      <button class="btn-clear" onclick="clearAll()">C</button>
+      <button onclick="backspace()">⌫</button>
+      <button class="btn-op" onclick="setOperator('/')">÷</button>
+      <button class="btn-op" onclick="setOperator('*')">×</button>
+
+      <button onclick="appendDigit('7')">7</button>
+      <button onclick="appendDigit('8')">8</button>
+      <button onclick="appendDigit('9')">9</button>
+      <button class="btn-op" onclick="setOperator('-')">-</button>
+
+      <button onclick="appendDigit('4')">4</button>
+      <button onclick="appendDigit('5')">5</button>
+      <button onclick="appendDigit('6')">6</button>
+      <button class="btn-op" onclick="setOperator('+')">+</button>
+
+      <button onclick="appendDigit('1')">1</button>
+      <button onclick="appendDigit('2')">2</button>
+      <button onclick="appendDigit('3')">3</button>
+      <button onclick="toggleSign()">±</button>
+
+      <button class="btn-zero" onclick="appendDigit('0')">0</button>
+      <button class="btn-eq" onclick="calculate()">=</button>
+    </div>
+
+    <button class="trace-toggle" onclick="toggleTrace()">
+      <span>السطر المقابل في كود C</span>
+      <span id="trace-arrow">▼</span>
+    </button>
+    <div class="trace-box" id="trace-box">scanf("%d", &num1); // أدخل الرقم الأول</div>
+  </div>
+
+  <script>
+    let num1 = "";
+    let num2 = "";
+    let op = "";
+    let justCalculated = false;
+
+    const exprEl = document.getElementById("expression");
+    const resEl = document.getElementById("result");
+    const traceEl = document.getElementById("trace-box");
+    const arrowEl = document.getElementById("trace-arrow");
+
+    function updateDisplay(traceText, isError = false) {
+      resEl.classList.toggle("error", isError);
+      if (traceText) {
+        traceEl.textContent = traceText;
+      }
+    }
+
+    function getOpSymbol(operator) {
+      if (operator === "*") return "×";
+      if (operator === "/") return "÷";
+      return operator;
+    }
+
+    function appendDigit(digit) {
+      if (justCalculated) {
+        clearAll();
+      }
+
+      if (op === "") {
+        if (num1 === "0") num1 = digit;
+        else num1 += digit;
+        resEl.textContent = num1;
+        exprEl.textContent = "";
+        updateDisplay(`scanf("%d", &num1); // num1 = ${num1}`);
+      } else {
+        if (num2 === "0") num2 = digit;
+        else num2 += digit;
+        resEl.textContent = num2;
+        exprEl.textContent = `${num1} ${getOpSymbol(op)}`;
+        updateDisplay(`scanf("%d", &num2); // num2 = ${num2}`);
+      }
+    }
+
+    function setOperator(selectedOp) {
+      if (num1 === "") {
+        num1 = "0";
+      }
+      if (justCalculated) {
+        justCalculated = false;
+      }
+      if (num2 !== "") {
+        calculate();
+        if (resEl.classList.contains("error")) return;
+        num1 = String(Math.trunc(Number(resEl.textContent)));
+        num2 = "";
+        justCalculated = false;
+      }
+      op = selectedOp;
+      exprEl.textContent = `${num1} ${getOpSymbol(op)}`;
+      resEl.textContent = "0";
+      updateDisplay(`scanf(" %c", &op); // op = '${op}'`);
+    }
+
+    function toggleSign() {
+      if (justCalculated) return;
+      if (op === "") {
+        if (num1 === "" || num1 === "0") return;
+        num1 = num1.startsWith("-") ? num1.slice(1) : "-" + num1;
+        resEl.textContent = num1;
+        updateDisplay(`num1 = ${num1};`);
+      } else {
+        if (num2 === "" || num2 === "0") return;
+        num2 = num2.startsWith("-") ? num2.slice(1) : "-" + num2;
+        resEl.textContent = num2;
+        updateDisplay(`num2 = ${num2};`);
+      }
+    }
+
+    function backspace() {
+      if (justCalculated) {
+        clearAll();
+        return;
+      }
+      if (op === "") {
+        num1 = num1.slice(0, -1);
+        resEl.textContent = num1 || "0";
+        updateDisplay(`scanf("%d", &num1); // num1 = ${num1 || 0}`);
+      } else if (num2 !== "") {
+        num2 = num2.slice(0, -1);
+        resEl.textContent = num2 || "0";
+        updateDisplay(`scanf("%d", &num2); // num2 = ${num2 || 0}`);
+      } else {
+        op = "";
+        exprEl.textContent = "";
+        resEl.textContent = num1 || "0";
+        updateDisplay(`scanf(" %c", &op);`);
+      }
+    }
+
+    function calculate() {
+      if (num1 === "" || op === "" || num2 === "") return;
+
+      const a = parseInt(num1, 10);
+      const b = parseInt(num2, 10);
+      exprEl.textContent = `${a} ${getOpSymbol(op)} ${b} =`;
+
+      let output = "";
+      let trace = "";
+
+      if (op === "+") {
+        output = String(a + b);
+        trace = `if (op == '+')
+printf("num1 + num2 = %d", ${a} + ${b}); // ${output}`;
+      } else if (op === "-") {
+        output = String(a - b);
+        trace = `else if (op == '-')
+printf("num1 - num2 = %d", ${a} - ${b}); // ${output}`;
+      } else if (op === "*") {
+        output = String(a * b);
+        trace = `else if (op == '*')
+printf("num1 * num2 : %d", ${a} * ${b}); // ${output}`;
+      } else if (op === "/") {
+        if (b === 0) {
+          resEl.textContent = "لا يمكن القسمة على صفر!";
+          updateDisplay(`// خطأ: القسمة على صفر غير مسموحة (num2 == 0)`, true);
+          justCalculated = true;
+          return;
+        }
+        output = (a / b).toFixed(2);
+        trace = `else if (op == '/')
+printf("num1 ÷ num2 : %.2f", (float)${a} / ${b}); // ${output}`;
+      }
+
+      resEl.textContent = output;
+      updateDisplay(trace, false);
+      justCalculated = true;
+    }
+
+    function clearAll() {
+      num1 = "";
+      num2 = "";
+      op = "";
+      justCalculated = false;
+      exprEl.textContent = "";
+      resEl.textContent = "0";
+      updateDisplay(`scanf("%d", &num1); // أدخل الرقم الأول`, false);
+    }
+
+    function toggleTrace() {
+      const isOpen = traceEl.classList.toggle("open");
+      arrowEl.textContent = isOpen ? "▲" : "▼";
+    }
+  </script>
+</body>
+</html>
